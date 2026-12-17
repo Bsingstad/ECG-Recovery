@@ -156,6 +156,7 @@ class PhysioReconstructor(Reconstructor):
         detrend: bool = True,
         gate_prior: float = 0.5,
         gate_pseudo: float = 0.0,
+        rhythm: Sequence[str] = ("II", "V1", "V5"),
         fs: int = 500,
     ):
         if gate not in ("cv", "none"):
@@ -163,7 +164,8 @@ class PhysioReconstructor(Reconstructor):
         self.core = PatientRegression(
             lags=lags, prior_scale=prior_scale, hp_cutoff=hp_cutoff,
             baseline_tau=baseline_tau, wander_regression=wander_regression,
-            wander_prior_scale=wander_prior_scale, residual_correction=False, fs=fs,
+            wander_prior_scale=wander_prior_scale, residual_correction=False,
+            rhythm=rhythm, fs=fs,
         )
         self.residual = bool(residual)
         self.gate = gate
@@ -177,6 +179,10 @@ class PhysioReconstructor(Reconstructor):
         self.fs = int(fs)
         #: per-lead gate weights of the last record (diagnostics)
         self.last_alpha: dict[int, float] = {}
+        #: per-lead source of the gate weight of the last record: "cv"
+        #: (cross-validated), "prior" (no CV pair: ``gate_prior`` used),
+        #: "no_source" (no matching source beat: 0), "none" (gate off)
+        self.last_gate_source: dict[int, str] = {}
 
     def fit(self, train_ecgs: np.ndarray | None = None) -> "PhysioReconstructor":
         """Population prior of the core lead transform (the residual and the
@@ -225,10 +231,12 @@ class PhysioReconstructor(Reconstructor):
         """Leave-one-beat-out James-Stein weight of the transplant (step 3),
         shrunk towards ``gate_prior`` with ``gate_pseudo`` pseudo-beats."""
         if self.gate == "none":
+            self._src = "none"
             return 1.0
         avail = np.isfinite(e)
         m_out = self._n_sources(beats, avail, miss)
         if m_out <= 0:
+            self._src = "no_source"
             return 0.0
         p = self._transplant(e, obs, beats)          # each beat from the others
         v = obs & (p != 0) & avail
@@ -245,7 +253,9 @@ class PhysioReconstructor(Reconstructor):
         else:
             n_cv = 0
         if n_cv == 0:
+            self._src = "prior"
             return self.gate_prior
+        self._src = "cv"
         k0 = self.gate_pseudo
         return (n_cv * alpha_cv + k0 * self.gate_prior) / (n_cv + k0)
 
@@ -253,6 +263,7 @@ class PhysioReconstructor(Reconstructor):
     def predict_independent(self, x8: np.ndarray, m8: np.ndarray) -> np.ndarray:
         est, st = self.core.predict_with_state(x8, m8)
         self.last_alpha = {}
+        self.last_gate_source = {}
         if not self.residual or st is None:
             return est
         m8 = np.asarray(m8, dtype=bool)
@@ -279,6 +290,7 @@ class PhysioReconstructor(Reconstructor):
                 continue
             alpha = self._gate(e, obs, miss, beats)
             self.last_alpha[j] = alpha
+            self.last_gate_source[j] = self._src
             if alpha <= 0:
                 continue
             r = self._transplant(e, miss, beats)

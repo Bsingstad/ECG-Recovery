@@ -4,7 +4,8 @@ cache/
 results/*.npy
 *.npz
 paper/
-results/
+results/*
+!results/revision/
 sn-article-template/
 # python
 __pycache__/
@@ -24,3 +25,5 @@ scratch/
 scratch/**/prof
 scratch/**/log*.txt
 paper.zip
+.venv/*
+.venv-gpu/*

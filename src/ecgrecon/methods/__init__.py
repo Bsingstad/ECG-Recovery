@@ -19,6 +19,7 @@ REGISTRY: dict[str, str] = {
     "spatiotemporal_gauss": "ecgrecon.methods.spatiotemporal_gauss:SpatioTemporalGaussian",
     "patient_fa": "ecgrecon.methods.patient_fa:PatientFactorAnalysis",
     "physio": "ecgrecon.methods.physio:PhysioReconstructor",
+    "template_replication": "ecgrecon.methods.template_replication:TemplateReplication",
 }
 
 

@@ -186,6 +186,14 @@ records on 14 workers).
 
 ### Comparison with the U-Net notebook (`results/unet_comparison.json`)
 
+> **Superseded (December 2026).** This comparison uses the notebook's saved
+> arrays. The U-Net retrained on folds 1-8 with the notebook's settings
+> (`scripts/revision/train_unet.py`) is much stronger: on the unknown samples
+> of fold 10 it has higher pooled r (0.843 vs 0.773) and lower RMSE (0.149 vs
+> 0.184 mV) than physio, while physio has the higher median per-record r
+> (0.939 vs 0.927) and better QRS-amplitude and ST-level agreement. See
+> `results/revision/` and the revision section above.
+
 `scripts/compare_unet.py` takes the notebook's saved test arrays
 (`original.npy`, `reconstructed.npy` from its `data.npz`) and
 
@@ -251,6 +259,42 @@ population prior. `scripts/evaluate.py --from-npz data.npz` cannot do that
 and is only a quick sanity check (the script warns about this). The cleanest
 comparison retrains the U-Net on folds 1-8 and evaluates all methods on
 fold 10.
+
+## Revision analyses (`scripts/revision/`)
+
+Analyses added in response to peer review (December 2026). All use PTB-XL
+1.0.3 metadata (`ptb_xl/v103_meta/`, downloaded from PhysioNet); the 21,799
+retained signal files are byte-identical to 1.0.1 (checked against the
+published SHA256SUMS of both releases), so the local 1.0.1 signals are read.
+
+| script | what it does |
+|---|---|
+| `build_memmap.py` | all 21,799 records into `cache/ptbxl_v103_all.npy` (float32) |
+| `train_unet.py` | retrains the notebook U-Net unchanged on folds 1-8 (fold 9 for checkpointing), Keras 3 + PyTorch/CUDA; predicts fold 10. `--rhythm II` for the lead-II-only variant |
+| `run_fold10.py` | runs every method, ablation and comparator on fold 10 (`--setting 3rhythm` or `IIonly`) and saves predictions |
+| `metrics_fold10.py` | unknown / missing / shape views, pooled and per-record statistics, patient-cluster bootstrap, strata; U-Net with and without the consistency step |
+| `clinical_fold10.py` | QRS amplitude, ST level at J+60 ms, T amplitude/polarity on median beats in unknown samples |
+| `legacy_unet.py` | re-analysis of the original U-Net arrays with the exclusions requested in review |
+| `sensitivity.py` | residual settings grid on fold 9 (development) and fold 10 (post hoc) |
+| `timing.py` | single-core run time |
+| `time_unet_cpu.py` | single-core CPU inference time of the retrained U-Net (U-Net environment) |
+| `make_tables.py` | LaTeX tables for the manuscript |
+| `export_results.py` | copies the summary JSON files into `results/revision/` |
+
+New method: `template_replication` (`src/ecgrecon/methods/template_replication.py`),
+a re-implementation of Hassannia et al. (CinC 2026) from the published
+description (not the authors' code). `PatientRegression` and
+`PhysioReconstructor` accept `rhythm=("II",)` for the single-rhythm-strip
+layout; `PhysioReconstructor.last_gate_source` records how the gate weight was
+obtained. Summary result files are in `results/revision/`.
+
+Set `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1` when running
+the scripts with many worker processes; otherwise each worker starts one BLAS
+thread per core.
+
+The revision analyses were written and run with an AI coding assistant
+(Claude Opus 5.5, Anthropic, via Claude Code, December 2026) at the
+researcher's request; see the AI assistance section below.
 
 ## Repository layout
 

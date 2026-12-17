@@ -243,6 +243,10 @@ class PatientRegression(Reconstructor):
         several times slower.
     residual_ridge : float
         Relative ridge for the stage-2 population regression.
+    rhythm : sequence of str
+        Rhythm strips (leads observed for the whole record) of the printed
+        layout for which :meth:`fit` learns the population prior
+        (``("II",)`` for a single rhythm strip).
     fs : float
         Sampling rate (Hz).
     """
@@ -259,8 +263,10 @@ class PatientRegression(Reconstructor):
         wander_prior_scale: float | str = 0.3,
         residual_correction: bool = False,
         residual_ridge: float = 1e-3,
+        rhythm: Sequence[str] = ("II", "V1", "V5"),
         fs: float = 500.0,
     ):
+        self.rhythm = tuple(rhythm)
         self.lags = tuple(int(v) for v in lags)
         self.prior_scale = prior_scale
         self.hp_cutoff = float(hp_cutoff)
@@ -311,7 +317,7 @@ class PatientRegression(Reconstructor):
             return self
         X12 = np.asarray(train_ecgs, dtype=np.float64)
         n = X12.shape[1]
-        _, m8 = independent_observations(np.zeros((n, 12)), paper_mask(n, n // 4))
+        _, m8 = independent_observations(np.zeros((n, 12)), paper_mask(n, n // 4, rhythm=self.rhythm))
         P = tuple(np.flatnonzero(m8.all(axis=0)).tolist())
         targets = [j for j in range(_N_IND) if j not in P]
         x8s = independent_from_12(X12)
