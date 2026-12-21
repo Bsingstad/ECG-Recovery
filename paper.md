@@ -26,7 +26,7 @@ bibliography: paper.bib
 
 Printed 12-lead electrocardiograms (ECGs) show most leads for only 2.5 of the 10 recorded seconds, together with one or more full-length rhythm strips. Digitising a scanned printout therefore recovers only a quarter of the signal for most leads. `ecgrecon` is a Python package that fills in the missing samples of the standard 3×4 printout from its rhythm strips (II, V1 and V5, or lead II alone). Each missing lead is predicted by a linear lead transform fitted in the record's own printed window, plus a baseline term and a gated beat-locked residual. The limb leads III, aVR, aVL and aVF are then computed from I and II, so the output satisfies the Einthoven and Goldberger definitions exactly. The package also contains the evaluation code: simulated printouts from PTB-XL [@wagner2020], scoring of only those samples that cannot be derived from the printout, patient-cluster bootstrap intervals, and comparison methods.
 
-On PTB-XL, a U-Net [@motroen2026] retrained on a patient-wise split had higher pooled correlation and lower error than `ecgrecon`, whereas `ecgrecon` had higher per-record correlation and better preserved QRS amplitude and ST level (see Validation).
+On PTB-XL, `ecgrecon` did not outperform our earlier U-Net [@motroen2026] retrained on a patient-wise split: in two training runs the U-Net had higher pooled correlation and lower error. `ecgrecon` better preserved QRS amplitude and ST level, but so did a simpler template-replication method (see Validation).
 
 ## Statement of Need
 
@@ -57,24 +57,24 @@ Fitting the transform to each record extends patient-specific reconstruction fro
 
 ## Comparison with Related Work
 
-Our earlier U-Net [@motroen2026] predicts the full signal from simulated printouts. Retrained unchanged on PTB-XL folds 1–8, it reconstructs slow signal components, mainly baseline wander, better than `ecgrecon`, whereas `ecgrecon` reconstructs the waveform better on most records. Template replication [@hassannia2026] is a training-free method that replicates lead-specific beat templates at lead-II R peaks. Compared with it, `ecgrecon` fits a lead transform to each record and can use several rhythm strips. With three rhythm strips, `ecgrecon` had higher pooled and per-record correlation than our re-implementation of template replication. With lead II only, it had higher pooled correlation, but the re-implementation had the higher per-record correlation on 64% of records.
+Our earlier U-Net [@motroen2026] predicts the full signal from simulated printouts. Retrained unchanged on PTB-XL folds 1–8, it reconstructs slow signal components, mainly baseline wander, better than `ecgrecon`; `ecgrecon`'s small advantage in median per-record correlation was within the variation between two U-Net training runs. Template replication [@hassannia2026] is a training-free method that replicates lead-specific beat templates at lead-II R peaks. Compared with it, `ecgrecon` fits a lead transform to each record and can use several rhythm strips. With three rhythm strips, `ecgrecon` had higher pooled and per-record correlation than our re-implementation of template replication. With lead II only, it had higher pooled correlation, but the re-implementation had the higher per-record correlation on 64% of records.
 
 ## Validation and Performance
 
 We used PTB-XL version 1.0.3 [@wagner2022v103]: the population prior was fitted on folds 1–8, settings were fixed on fold 9, and results are for the 2,198 records (1,904 patients) of fold 10. Scores cover only unknown samples, those that cannot be derived from the printout (lead I from 5 to 10 s and the unprinted parts of V2, V3, V4 and V6).
 
-| Fold 10, unknown samples | `ecgrecon` | Retrained U-Net |
+| Fold 10, unknown samples | `ecgrecon` | Retrained U-Net (run 1 / run 2) |
 |---|---|---|
-| Pooled Pearson r | 0.773 | 0.843 |
-| RMSE (mV) | 0.184 | 0.149 |
-| Median per-record r | 0.939 | 0.927 |
-| Pooled r after 0.67-Hz high-pass filtering | 0.964 | 0.936 |
-| Median QRS amplitude ratio | 0.99 | 0.95 |
-| ST level at J+60 ms within 0.05 mV | 89% | 78% |
-| Lead II only: pooled r / median per-record r | 0.731 / 0.909 | 0.818 / 0.913 |
+| Pooled Pearson r | 0.773 | 0.843 / 0.833 |
+| RMSE (mV) | 0.184 | 0.149 / 0.153 |
+| Median per-record r | 0.939 | 0.927 / 0.936 |
+| Pooled r after 0.67-Hz high-pass filtering | 0.964 | 0.936 / 0.931 |
+| Median QRS amplitude ratio | 0.99 | 0.95 / 0.91 |
+| ST level at J+60 ms within 0.05 mV | 89% | 78% / 80% |
+| Lead II only: pooled r / median per-record r | 0.731 / 0.909 | 0.818 / 0.913 and 0.810 / 0.911 |
 | Time per record, one CPU core | 0.28 s (after 54 s to fit the prior) | 0.055 s (after about 7 h of GPU training) |
 
-The U-Net's higher pooled correlation (difference −0.070; 95% patient-cluster bootstrap interval −0.098 to −0.046) comes from slow components, mainly the extrapolated baseline. `ecgrecon` had the higher per-record correlation in 67% of records (difference in median 0.012; 0.009 to 0.015). The printouts were simulated from digital recordings, so digitisation errors are not included, and the method has not been tested on other datasets.
+The U-Net's higher pooled correlation (difference −0.070; 95% patient-cluster bootstrap interval −0.098 to −0.046) comes from slow components, mainly the extrapolated baseline (run 2: −0.060; −0.081 to −0.037). The difference in median per-record correlation (0.012 against run 1, 0.003 against run 2) is no larger than the difference between the two U-Net runs, so it is not an advantage of `ecgrecon`. Template replication matched `ecgrecon` on QRS amplitude and ST level. The printouts were simulated from digital recordings, so digitisation errors are not included, and the method has not been tested on other datasets.
 
 ## Availability and Reproducibility
 

@@ -190,9 +190,11 @@ records on 14 workers).
 > arrays. The U-Net retrained on folds 1-8 with the notebook's settings
 > (`scripts/revision/train_unet.py`) is much stronger: on the unknown samples
 > of fold 10 it has higher pooled r (0.843 vs 0.773) and lower RMSE (0.149 vs
-> 0.184 mV) than physio, while physio has the higher median per-record r
-> (0.939 vs 0.927) and better QRS-amplitude and ST-level agreement. See
-> `results/revision/` and the revision section above.
+> 0.184 mV) than physio; a second run with another seed (0.833) confirms
+> this. Physio's median per-record r (0.939 vs 0.927 and 0.936) is within the
+> variation between U-Net runs; it keeps better QRS-amplitude and ST-level
+> agreement, as does template replication. physio therefore does not
+> outperform the U-Net. See `results/revision/` and the revision section above.
 
 `scripts/compare_unet.py` takes the notebook's saved test arrays
 (`original.npy`, `reconstructed.npy` from its `data.npz`) and
@@ -277,6 +279,7 @@ published SHA256SUMS of both releases), so the local 1.0.1 signals are read.
 | `legacy_unet.py` | re-analysis of the original U-Net arrays with the exclusions requested in review |
 | `sensitivity.py` | residual settings grid on fold 9 (development) and fold 10 (post hoc) |
 | `timing.py` | single-core run time |
+| `score_unet_seed1.py` | scores the second U-Net run (seed 1; `train_unet.py --seed 1 --out-dir cache/unet_fold_seed1`) and compares it with run 1 and physio |
 | `time_unet_cpu.py` | single-core CPU inference time of the retrained U-Net (U-Net environment) |
 | `make_tables.py` | LaTeX tables for the manuscript |
 | `export_results.py` | copies the summary JSON files into `results/revision/` |

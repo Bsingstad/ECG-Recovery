@@ -153,7 +153,8 @@ def main() -> None:
     paths = {}
     for lab in labels:
         p = {"unet": unet_dir / "pred_fold10.npy",
-             "unet_projected": unet_dir / "pred_fold10_projected.npy"}.get(lab, d / f"{lab}.npy")
+             "unet_projected": unet_dir / "pred_fold10_projected.npy",
+             "unet_seed1": Path(f"{unet_dir}_seed1") / "pred_fold10.npy"}.get(lab, d / f"{lab}.npy")
         if p.exists():
             paths[lab] = p
     labels = list(paths)
